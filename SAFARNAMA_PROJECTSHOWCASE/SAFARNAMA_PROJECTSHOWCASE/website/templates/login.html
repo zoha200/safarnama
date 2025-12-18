@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title%}LOGIN{%endblock%}
+
+{%block content%}
+<div class="biglogin">
+<div class="logincontainer" id="logincontainer">
+        <div class="form-container sign-up">
+            <form id="signup-form">
+                <h1>Begin Your SAFARANAMA</h1>
+                <span>or use your email for registeration</span>
+                <input type="text" id="signup-name" placeholder="Name" required>
+                <input type="email" id="signup-email" placeholder="Email" required>
+                <input type="password" id="signup-password" placeholder="Password" required>
+                <button type="submit">Sign Up</button>
+                <div id="signup-message" class="message"></div>
+            </form>
+        </div>
+        <div class="form-container sign-in">
+            <form id="signin-form">
+                <h1>Continue Your</h1>
+                <h1>SAFARNAMA</h1>
+                <span>or use your email password</span>
+                <input type="email" id="signin-email" placeholder="Email" required>
+                <input type="password" id="signin-password" placeholder="Password" required>
+                <a href="#" onclick="showForgotPassword()">Forget Your Password?</a>
+                <button type="submit">Sign In</button>
+                <div id="signin-message" class="message"></div>
+            </form>
+        </div>
+        <div class="toggle-container">
+            <div class="toggle">
+                <div class="toggle-panel toggle-left">
+                    <h1>Welcome Back!</h1>
+                    <p>Enter your login details to use all of safarnama features</p>
+                    <button class="hidden" id="loginbtn">Sign In</button>
+                </div>
+                <div class="toggle-panel toggle-right">
+                    <h1>Hey, Fellow Traveller!</h1>
+                    <p>Register with your personal details to use all of safarnama features</p>
+                    <button class="hidden" id="register">Sign Up</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.message {
+    margin-top: 10px;
+    padding: 8px;
+    border-radius: 4px;
+    text-align: center;
+    font-size: 14px;
+}
+
+.message.success {
+    background-color: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.message.error {
+    background-color: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+.loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+</style>
+
+<script>
+const logincontainer = document.getElementById('logincontainer');
+const registerBtn = document.getElementById('register');
+const loginBtn = document.getElementById('loginbtn');
+
+registerBtn.addEventListener('click', () => {
+    logincontainer.classList.add("active");
+    clearMessages();
+});
+
+loginBtn.addEventListener('click', () => {
+    logincontainer.classList.remove("active");
+    clearMessages();
+});
+
+function clearMessages() {
+    document.getElementById('signup-message').textContent = '';
+    document.getElementById('signin-message').textContent = '';
+    document.getElementById('signup-message').className = 'message';
+    document.getElementById('signin-message').className = 'message';
+}
+
+function showMessage(elementId, message, isError = false) {
+    const messageElement = document.getElementById(elementId);
+    messageElement.textContent = message;
+    messageElement.className = `message ${isError ? 'error' : 'success'}`;
+}
+
+function setLoading(formId, isLoading) {
+    const form = document.getElementById(formId);
+    const button = form.querySelector('button[type="submit"]');
+    const inputs = form.querySelectorAll('input');
+    
+    if (isLoading) {
+        button.disabled = true;
+        button.textContent = button.textContent === 'Sign Up' ? 'Signing Up...' : 'Signing In...';
+        inputs.forEach(input => input.disabled = true);
+    } else {
+        button.disabled = false;
+        button.textContent = button.textContent.includes('Up') ? 'Sign Up' : 'Sign In';
+        inputs.forEach(input => input.disabled = false);
+    }
+}
+
+
+document.getElementById('signup-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const name = document.getElementById('signup-name').value.trim();
+    const email = document.getElementById('signup-email').value.trim();
+    const password = document.getElementById('signup-password').value;
+    
+    if (!name || !email || !password) {
+        showMessage('signup-message', 'Please fill in all fields', true);
+        return;
+    }
+    
+    setLoading('signup-form', true);
+    clearMessages();
+    
+    try {
+        const response = await fetch('/register', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                name: name,
+                email: email,
+                password: password
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showMessage('signup-message', data.message, false);
+            setTimeout(() => {
+                window.location.href = data.redirect;
+            }, 1500);
+        } else {
+            showMessage('signup-message', data.message, true);
+        }
+    } catch (error) {
+        showMessage('signup-message', 'Network error. Please try again.', true);
+    } finally {
+        setLoading('signup-form', false);
+    }
+});
+
+
+document.getElementById('signin-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const email = document.getElementById('signin-email').value.trim();
+    const password = document.getElementById('signin-password').value;
+    
+    if (!email || !password) {
+        showMessage('signin-message', 'Please fill in all fields', true);
+        return;
+    }
+    
+    setLoading('signin-form', true);
+    clearMessages();
+    
+    try {
+        const response = await fetch('/signin', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                email: email,
+                password: password
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showMessage('signin-message', data.message, false);
+            setTimeout(() => {
+                window.location.href = data.redirect;
+            }, 1500);
+        } else {
+            showMessage('signin-message', data.message, true);
+        }
+    } catch (error) {
+        showMessage('signin-message', 'Network error. Please try again.', true);
+    } finally {
+        setLoading('signin-form', false);
+    }
+});
+
+function showForgotPassword() {
+    alert('Please contact support to reset your password.');
+}
+</script>
+{%endblock%}

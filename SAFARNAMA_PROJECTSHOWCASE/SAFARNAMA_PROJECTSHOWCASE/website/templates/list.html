@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title%}PLACES{%endblock%}
+
+{%block content%}
+  <div class="places-list">
+    <h1>Discover Amazing Places</h1>
+    
+    {% if places %}
+        <div class="places-grid">
+            {% for place in places %}
+                <div class="place-card">
+                    {% if place.image_url %}
+                        <div class="place-card-image">
+                            <img src="{{ place.image_url }}" alt="{{ place.title }}">
+                        </div>
+                    {% endif %}
+                    
+                    <div class="place-card-content">
+                        <h3>{{ place.title }}</h3>
+                        {% if place.location %}
+                            <p class="location">
+                                {% if place.location.city %}{{ place.location.city }}, {% endif %}
+                                {% if place.location.country %}{{ place.location.country }}{% endif %}
+                            </p>
+                        {% endif %}
+                        
+                        {% if place.description %}
+                            <p class="description">{{ place.description[:100] }}{% if place.description|length > 100 %}...{% endif %}</p>
+                        {% endif %}
+                        
+                        <a href="{{ url_for('views.place_detail', slug=place.slug) }}" class="view-details-btn">
+                            View Details
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="no-places">
+            <p>No places available at the moment. Check back later!</p>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+.places-list {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.places-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 30px;
+    margin-top: 30px;
+}
+
+.place-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.place-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+.place-card-image {
+    height: 200px;
+    overflow: hidden;
+}
+
+.place-card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.place-card-content {
+    padding: 20px;
+}
+
+.place-card-content h3 {
+    margin-bottom: 10px;
+    color: #333;
+}
+
+.location {
+    color: #666;
+    font-size: 0.9em;
+    margin-bottom: 10px;
+}
+
+.description {
+    color: #555;
+    line-height: 1.5;
+    margin-bottom: 15px;
+}
+
+.view-details-btn {
+    background: #007bff;
+    color: white;
+    text-decoration: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    display: inline-block;
+    transition: background 0.3s ease;
+}
+
+.view-details-btn:hover {
+    background: #0056b3;
+    text-decoration: none;
+    color: white;
+}
+
+.no-places {
+    text-align: center;
+    padding: 60px 20px;
+    color: #666;
+}
+</style>
+{%endblock%}

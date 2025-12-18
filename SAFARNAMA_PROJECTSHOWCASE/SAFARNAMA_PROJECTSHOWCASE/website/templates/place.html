@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title%}PLACES{%endblock%}
+
+{%block content%}
+  <div class="place-detail">
+    <a href="{{ url_for('views.places_list') }}" class="back-link">← Back to places</a>
+    
+    <div class="place-header">
+        <h1>{{ place.title }}</h1>
+        {% if place.category %}
+            <span class="category-badge">{{ place.category }}</span>
+        {% endif %}
+    </div>
+    
+    {% if place.image_url %}
+        <div class="place-image">
+            <img src="{{ place.image_url }}" alt="{{ place.title }}" style="max-width: 100%; height: auto;">
+        </div>
+    {% endif %}
+    
+    <div class="place-content">
+        <div class="description">
+            <h3>About</h3>
+            <p>{{ place.description }}</p>
+        </div>
+        
+        {% if place.location %}
+            <div class="location-info">
+                <h3>Location</h3>
+                <p>
+                    {% if place.location.city %}{{ place.location.city }}, {% endif %}
+                    {% if place.location.country %}{{ place.location.country }}{% endif %}
+                </p>
+            </div>
+        {% endif %}
+        
+        <div class="travel-info">
+            {% if place.best_time_to_visit %}
+                <div class="info-item">
+                    <h4>Best Time to Visit</h4>
+                    <p>{{ place.best_time_to_visit }}</p>
+                </div>
+            {% endif %}
+            
+            {% if place.entry_fee %}
+                <div class="info-item">
+                    <h4>Entry Fee</h4>
+                    <p>{{ place.entry_fee }}</p>
+                </div>
+            {% endif %}
+            
+            {% if place.opening_hours %}
+                <div class="info-item">
+                    <h4>Opening Hours</h4>
+                    <p>{{ place.opening_hours }}</p>
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="actions">
+            <button onclick="getAIGuide('{{ place.title }}')" class="ai-guide-btn">
+                Get AI Travel Guide
+            </button>
+        </div>
+        
+        <div id="ai-response" class="ai-response" style="display: none;">
+            <h3>Your Personal Travel Guide</h3>
+            <div id="ai-content"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+async function getAIGuide(placeName) {
+    const responseDiv = document.getElementById('ai-response');
+    const contentDiv = document.getElementById('ai-content');
+    
+    // Show loading
+    responseDiv.style.display = 'block';
+    contentDiv.innerHTML = '<p>Getting your personalized travel guide...</p>';
+    
+    try {
+        const response = await fetch('/chat', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                message: placeName
+            })
+        });
+        
+        const data = await response.json();
+        contentDiv.innerHTML = `<p>${data.reply.replace(/\n/g, '</p><p>')}</p>`;
+    } catch (error) {
+        contentDiv.innerHTML = '<p>Sorry, unable to get travel guide at the moment. Please try again later.</p>';
+    }
+}
+</script>
+
+<style>
+.place-detail {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.back-link {
+    color: #007bff;
+    text-decoration: none;
+    margin-bottom: 20px;
+    display: inline-block;
+}
+
+.place-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.category-badge {
+    background: #e9ecef;
+    padding: 5px 10px;
+    border-radius: 15px;
+    font-size: 0.8em;
+    color: #495057;
+}
+
+.place-image {
+    margin-bottom: 30px;
+    text-align: center;
+}
+
+.place-content {
+    line-height: 1.6;
+}
+
+.travel-info {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 8px;
+    margin: 20px 0;
+}
+
+.info-item {
+    margin-bottom: 15px;
+}
+
+.info-item h4 {
+    margin-bottom: 5px;
+    color: #495057;
+}
+
+.ai-guide-btn {
+    background: #007bff;
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 16px;
+    margin-top: 20px;
+}
+
+.ai-guide-btn:hover {
+    background: #0056b3;
+}
+
+.ai-response {
+    background: #e8f4f8;
+    padding: 20px;
+    border-radius: 8px;
+    margin-top: 20px;
+    border-left: 4px solid #007bff;
+}
+</style>
+{%endblock%}

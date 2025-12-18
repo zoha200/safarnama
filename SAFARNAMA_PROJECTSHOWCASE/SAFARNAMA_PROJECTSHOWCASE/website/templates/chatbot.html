@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+{% block title%}Travel Storyteller{%endblock%}
+
+{%block content%}
+<div class="chat-main">
+  <div class="chat-header">
+    <h2>Travel Storyteller</h2>
+    <div class="chat-controls">
+      <button onclick="loadChatHistory()" class="history-btn">📜 History</button>
+      <button onclick="clearChatHistory()" class="clear-btn">🗑️ Clear</button>
+      <a href="/logout" class="logout-btn">🚪 Logout</a>
+    </div>
+  </div>
+  
+  <div class="chat-container">
+    <div class="chat-box" id="chat-box">
+      <div class="bot-message">Hi there, {{ user_name }}! Tell me which tourist attraction you'd like to explore, and I'll create an immersive travel narrative just for you. Try places like "Lahore Fort" or "Grand Canyon"</div>
+    </div>
+    <div class="chat-input-area">
+      <input type="text" id="user-input" placeholder="Where would you like to explore?">
+      <button onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- Chat History Modal -->
+<div id="history-modal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Chat History</h3>
+      <span class="close" onclick="closeHistoryModal()">&times;</span>
+    </div>
+    <div class="modal-body" id="history-content">
+      <div class="loading">Loading chat history...</div>
+    </div>
+  </div>
+</div>
+
+<style>
+.chat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  margin-bottom: 1rem;
+}
+
+.chat-controls {
+  display: flex;
+  gap: 10px;
+}
+
+.history-btn, .clear-btn, .logout-btn {
+  padding: 8px 12px;
+  border: none;
+  border-radius: 5px;
+  background: rgba(255,255,255,0.2);
+  color: white;
+  text-decoration: none;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.3s;
+}
+
+.history-btn:hover, .clear-btn:hover, .logout-btn:hover {
+  background: rgba(255,255,255,0.3);
+}
+
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0,0,0,0.5);
+}
+
+.modal-content {
+  background-color: #fefefe;
+  margin: 5% auto;
+  border-radius: 10px;
+  width: 80%;
+  max-width: 600px;
+  max-height: 80vh;
+  overflow: hidden;
+}
+
+.modal-header {
+  padding: 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.close {
+  font-size: 28px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.close:hover {
+  opacity: 0.7;
+}
+
+.modal-body {
+  padding: 20px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.history-item {
+  border-bottom: 1px solid #eee;
+  padding: 15px 0;
+  margin-bottom: 15px;
+}
+
+.history-item:last-child {
+  border-bottom: none;
+}
+
+.history-timestamp {
+  color: #666;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.history-user-message {
+  background: #e3f2fd;
+  padding: 10px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  font-weight: bold;
+}
+
+.history-bot-response {
+  background: #f5f5f5;
+  padding: 10px;
+  border-radius: 10px;
+  line-height: 1.5;
+}
+
+.loading {
+  text-align: center;
+  color: #666;
+  padding: 20px;
+}
+</style>
+<script>
+let chatHistory = [];
+
+async function sendMessage() {
+  const input = document.getElementById('user-input');
+  const message = input.value.trim();
+  if (!message) return;
+
+  const chatBox = document.getElementById('chat-box');
+
+  const loadingDiv = document.createElement('div');
+  loadingDiv.className = 'bot-message loading';
+  loadingDiv.innerHTML = '<div class="loading-dots"><span>.</span><span>.</span><span>.</span></div>';
+  
+  const userMsg = document.createElement('div');
+  userMsg.className = 'user-message';
+  userMsg.textContent = message;
+  chatBox.appendChild(userMsg);
+  
+  chatBox.appendChild(loadingDiv);
+  chatBox.scrollTop = chatBox.scrollHeight;
+  
+  input.value = '';
+  input.disabled = true; 
+
+  try {
+    const response = await fetch('/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ message })
+    });
+
+    if (response.status === 401) {
+      window.location.href = '/login';
+      return;
+    }
+
+    const data = await response.json();
+    
+    chatBox.removeChild(loadingDiv);
+    
+    const botMsg = document.createElement('div');
+    botMsg.className = 'bot-message';
+    botMsg.textContent = data.reply || data.error;
+    chatBox.appendChild(botMsg);
+    
+  } catch (error) {
+    chatBox.removeChild(loadingDiv);
+    
+    const errorMsg = document.createElement('div');
+    errorMsg.className = 'bot-message error';
+    errorMsg.textContent = "Sorry, I couldn't generate your travel story. Please try again later.";
+    chatBox.appendChild(errorMsg);
+  } finally {
+    input.disabled = false; 
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+}
+
+async function loadChatHistory() {
+  const modal = document.getElementById('history-modal');
+  const content = document.getElementById('history-content');
+  
+  modal.style.display = 'block';
+  content.innerHTML = '<div class="loading">Loading chat history...</div>';
+  
+  try {
+    const response = await fetch('/chat-history');
+    
+    if (response.status === 401) {
+      window.location.href = '/login';
+      return;
+    }
+    
+    const data = await response.json();
+    
+    if (data.error) {
+      content.innerHTML = `<div class="no-history">Error loading chat history: ${data.error}</div>`;
+      return;
+    }
+    
+    chatHistory = data.chat_history || [];
+    
+    if (chatHistory.length === 0) {
+      content.innerHTML = '<div class="no-history">No chat history found. Start a conversation to see your history here!</div>';
+      return;
+    }
+    
+    let historyHtml = '';
+    chatHistory.forEach(chat => {
+      historyHtml += `
+        <div class="history-item">
+          <div class="history-timestamp">${chat.timestamp}</div>
+          <div class="history-user-message">You: ${chat.message}</div>
+          <div class="history-bot-response">${chat.response}</div>
+        </div>
+      `;
+    });
+    
+    content.innerHTML = historyHtml;
+    
+  } catch (error) {
+    content.innerHTML = '<div class="no-history">Error loading chat history. Please try again.</div>';
+  }
+}
+
+async function clearChatHistory() {
+  if (!confirm('Are you sure you want to clear all your chat history? This action cannot be undone.')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch('/clear-chat-history', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (response.status === 401) {
+      window.location.href = '/login';
+      return;
+    }
+    
+    const data = await response.json();
+    
+    if (data.success) {
+      alert(data.message);
+      const chatBox = document.getElementById('chat-box');
+      chatBox.innerHTML = '<div class="bot-message">Hi there, {{ user_name }}! Tell me which tourist attraction you\'d like to explore, and I\'ll create an immersive travel narrative just for you. Try places like "Lahore Fort" or "Grand Canyon"</div>';
+    } else {
+      alert('Error clearing chat history: ' + (data.error || 'Unknown error'));
+    }
+    
+  } catch (error) {
+    alert('Network error while clearing chat history. Please try again.');
+  }
+}
+
+function closeHistoryModal() {
+  document.getElementById('history-modal').style.display = 'none';
+}
+
+
+window.onclick = function(event) {
+  const modal = document.getElementById('history-modal');
+  if (event.target == modal) {
+    modal.style.display = 'none';
+  }
+}
+
+
+document.getElementById('user-input').addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') {
+    sendMessage();
+  }
+});
+
+
+window.addEventListener('load', async function() {
+  try {
+    const response = await fetch('/check-auth');
+    const data = await response.json();
+    
+    if (!data.authenticated) {
+      window.location.href = '/login';
+    }
+  } catch (error) {
+    console.error('Auth check failed:', error);
+  }
+});
+</script>
+
+{%endblock%}
